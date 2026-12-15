@@ -1,8 +1,63 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><link rel="icon" href="/favicon.ico?v=1" sizes="any"><link rel="icon" type="image/svg+xml" href="/favicon-v1.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><title>Chloe</title><style>*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;background:#f8f7f4;color:#282722;font:16px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;padding:28px}main{width:min(100%,360px)}h1{font:italic 52px Georgia,serif;letter-spacing:-2px;margin:0 0 64px}label{display:block;font-size:20px;margin-bottom:18px}.field{display:flex}input{width:100%;min-width:0;background:transparent;border:1px solid #c9c2b8;border-radius:6px;padding:15px;color:#282722;font:inherit;outline:none}input:focus{border-color:#a5573b;box-shadow:0 0 0 2px #b45d4014}button{border:0;border-radius:6px;padding:14px;font:inherit;cursor:pointer}.show{background:none;color:#898175;padding:14px 0;font-size:14px}.submit{width:100%;background:#b45d40;color:#fff8f1;margin-top:8px}.submit:hover{background:#994a31}button:disabled{opacity:.6}#error{min-height:44px;color:#a34a35;font-size:14px;line-height:1.6}footer{margin-top:46px;color:#9c9488;font-size:14px}</style></head><body><main><h1>chloe.</h1><form id="gate" autocomplete="off"><label for="answer">你是谁？</label><div class="field"><input id="answer" type="password" name="personal-site-answer" autocomplete="new-password" placeholder="输入答案" autocapitalize="none" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore required autofocus aria-describedby="error"></div><button class="show" id="show" type="button">显示密码</button><button class="submit" id="enter">进入</button><p id="error" role="alert"></p></form><footer>chichizi.top</footer></main><script>(async()=>{'use strict';const DB='chloe-access-v1',TTL=30*24*60*60*1000;const input=document.getElementById('answer'),error=document.getElementById('error'),button=document.getElementById('enter'),main=document.querySelector('main');const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 function access(mode,value){return new Promise((resolve,reject)=>{let done=false,db;const finish=(err,result)=>{if(done)return;done=true;clearTimeout(timeout);if(db)db.close();err?reject(err):resolve(result)},timeout=setTimeout(()=>finish(Error('storage timeout')),3000);let request;try{request=indexedDB.open(DB,1)}catch(e){finish(e);return}request.onupgradeneeded=()=>request.result.createObjectStore('access');request.onerror=()=>finish(request.error);request.onsuccess=()=>{db=request.result;if(done){db.close();return}const tx=db.transaction('access',mode==='get'?'readonly':'readwrite'),store=tx.objectStore('access');let result;const operation=mode==='get'?store.get('session'):mode==='put'?store.put(value,'session'):store.delete('session');operation.onsuccess=()=>result=operation.result;tx.oncomplete=()=>finish(null,result);tx.onerror=()=>finish(tx.error);tx.onabort=()=>finish(tx.error||Error('storage aborted'))}})}
 async function unlock(base){const manifest=await fetch('/access.json?ts='+Date.now(),{cache:'no-store'});if(!manifest.ok)throw Error('configuration');const config=await manifest.json();if(!config.salt||!config.checkIv||!config.check||!config.iv||!/^content\.[a-f0-9]+\.bin$/.test(config.file))throw Error('configuration');const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:bytes(config.salt),iterations:310000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);try{await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(config.checkIv)},key,bytes(config.check))}catch{const e=Error('credentials');e.code='credentials';throw e}const response=await fetch('/'+config.file);if(!response.ok)throw Error('network');const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(config.iv)},key,await response.arrayBuffer());const html=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).text();return {key,html}}
-function enter(result){document.open();window.__chloeKey=result.key;window.__chloeLogout=async()=>{await access('delete').catch(()=>{});location.reload()};document.write(result.html);document.close()}
+function mountLife(base){
+ const doc=document,main=doc.querySelector('main'),title=main?.querySelector('h1')
+ if(!title||doc.querySelector('#life-start'))return
+ const style=doc.createElement('style')
+ style.textContent='main h1{margin-bottom:42px}.life-entry{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin:0 0 44px;background:#eeeae1;border-left:3px solid #b45d40;padding:24px 26px}.life-entry h3{font:500 25px/1.4 Georgia,"Songti SC",serif;margin:0 0 8px}.life-entry p{font-size:14px;line-height:1.65;margin:0;color:#655f54}.life-entry .actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.life-entry .sub-action{background:none;color:#88472f;border:1px solid #c8a899}.life-entry .sub-action:hover{background:#faf7f2}.life-entry .start{min-width:0;padding:12px 17px}.life-entry [role=alert]{color:#8f3320}#life-layer{position:fixed;inset:0;height:100dvh;background:#f7f7f2;z-index:20}#life-layer iframe{display:block;width:100%;height:100%;border:0}body.life-open{overflow:hidden}@media(max-width:600px){header{height:62px}main{padding-top:22px}main h1{margin-bottom:26px}.life-entry{padding:17px;margin-bottom:32px}.life-entry .start{font-size:15px;padding:11px 12px}.life-entry h3{font-size:22px}}'
+ doc.head.append(style)
+ const group=doc.createElement('section')
+ group.className='life-entry'
+ group.innerHTML='<div><h3>我的人生系统</h3><p>年度规划 · 达成记录 · 财务 · 生活手记</p></div><div class="actions"><button class="start" id="life-start">进入人生系统</button><button class="start sub-action" id="ielts-start">雅思 7.0</button></div><p role="alert" hidden></p>'
+ title.after(group)
+ const start=doc.getElementById('life-start'),study=doc.getElementById('ielts-start'),notice=group.querySelector('[role=alert]')
+ let busy=false,layer,originButton,appHtml,appKey
+ async function openLife(index){
+  if(busy||layer)return
+  busy=true;originButton=index===4?study:start
+  const label=originButton.textContent
+  originButton.textContent='加载中…';start.disabled=study.disabled=true;notice.hidden=true
+  try{
+   if(!appHtml){
+    const resp=await fetch('/journal.36daeb50e66c9c7a.txt')
+    if(!resp.ok)throw Error()
+    const packaged=bytes((await resp.text()).trim())
+    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',packaged)),n=>n.toString(16).padStart(2,'0')).join('')
+    if(hash!=='36daeb50e66c9c7a58d193221260d1852ba994610b7d4461b62429467b9da2ba')throw Error()
+    appHtml=await new Response(new Blob([packaged]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
+   }
+   if(!appKey)appKey=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode('chichizi.top/life/v3'),iterations:600000},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
+   layer=doc.createElement('div');layer.id='life-layer'
+   const f=doc.createElement('iframe');f.title='我的人生系统';f.allow='autoplay; microphone'
+   const dismiss=()=>{
+    if(!layer)return
+    layer.remove();layer=null;delete window.__lifeLaunch
+    doc.body.classList.remove('life-open')
+    for(const el of doc.querySelectorAll('body > [data-life-inert]')){el.inert=false;delete el.dataset.lifeInert}
+    originButton.focus({preventScroll:true})
+    if(new URL(location.href).searchParams.has('life')){
+      const u=new URL(location.href);u.searchParams.delete('life');history.replaceState(history.state,'',u)
+    }
+   }
+   window.__lifeLaunch=(child)=>{
+    if(child!==f.contentWindow)return
+    delete window.__lifeLaunch
+    return {key:appKey,tab:index,close:dismiss}
+   }
+   for(const el of doc.querySelectorAll('body > header,body > main,body > footer')){if(!el.inert){el.inert=true;el.dataset.lifeInert=''}}
+   doc.body.classList.add('life-open')
+   f.srcdoc=appHtml;layer.append(f);doc.body.append(layer)
+  }catch(e){notice.textContent='人生系统加载失败，请稍后再试。';notice.hidden=false}
+  finally{originButton.textContent=label;busy=start.disabled=study.disabled=false}
+ }
+ start.onclick=()=>openLife(0);study.onclick=()=>openLife(4)
+ const deep=new URL(location.href).searchParams.get('life')
+ if(deep==='1'||deep==='ielts')openLife(deep==='1'?0:4)
+}
+
+function enter(result,base){document.open();window.__chloeKey=result.key;window.__chloeLogout=async()=>{await access('delete').catch(()=>{});location.reload()};document.write(result.html);document.close();try{mountLife(base)}catch(e){console.error("Journal unavailable",e)}}
 document.getElementById('show').onclick=()=>{input.type=input.type==='password'?'text':'password';document.getElementById('show').textContent=input.type==='password'?'显示密码':'隐藏密码'};
-document.getElementById('gate').onsubmit=async e=>{e.preventDefault();button.disabled=true;button.textContent='正在进入…';error.textContent='';try{const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(input.value.normalize('NFKC').trim()),'PBKDF2',false,['deriveKey']);const result=await unlock(base);await access('put',{key:base,expires:Date.now()+TTL}).catch(()=>{});input.value='';enter(result)}catch(e){error.textContent=e.code==='credentials'?'Baby, you don’t have permission to access this.':'加载失败，请重试'}finally{button.disabled=false;button.textContent='进入'}};
-main.style.visibility='hidden';try{const saved=await access('get');if(saved&&saved.expires>Date.now()&&saved.key){try{const result=await unlock(saved.key);enter(result);return}catch(e){if(e.code==='credentials')await access('delete').catch(()=>{});else error.textContent='加载失败，请重试'}}else if(saved)await access('delete').catch(()=>{})}catch{}main.style.visibility='visible';input.focus();})();
+document.getElementById('gate').onsubmit=async e=>{e.preventDefault();button.disabled=true;button.textContent='正在进入…';error.textContent='';try{const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(input.value.normalize('NFKC').trim()),'PBKDF2',false,['deriveKey']);const result=await unlock(base);await access('put',{key:base,expires:Date.now()+TTL}).catch(()=>{});input.value='';enter(result,base)}catch(e){error.textContent=e.code==='credentials'?'Baby, you don’t have permission to access this.':'加载失败，请重试'}finally{button.disabled=false;button.textContent='进入'}};
+main.style.visibility='hidden';try{const saved=await access('get');if(saved&&saved.expires>Date.now()&&saved.key){try{const result=await unlock(saved.key);enter(result,saved.key);return}catch(e){if(e.code==='credentials')await access('delete').catch(()=>{});else error.textContent='加载失败，请重试'}}else if(saved)await access('delete').catch(()=>{})}catch{}main.style.visibility='visible';input.focus();})();
 </script></body></html>
