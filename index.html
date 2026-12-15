@@ -20,11 +20,11 @@ function mountLife(base){
   originButton.textContent='加载中…';start.disabled=study.disabled=true;notice.hidden=true
   try{
    if(!appHtml){
-    const resp=await fetch('/journal.36daeb50e66c9c7a.txt')
+    const resp=await fetch('/journal.a42a2605c4da4a5f.txt')
     if(!resp.ok)throw Error()
     const packaged=bytes((await resp.text()).trim())
     const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',packaged)),n=>n.toString(16).padStart(2,'0')).join('')
-    if(hash!=='36daeb50e66c9c7a58d193221260d1852ba994610b7d4461b62429467b9da2ba')throw Error()
+    if(hash!=='a42a2605c4da4a5f0d6091a306e97463a3c434e599e7b002a2c586b7d75c3e95')throw Error()
     appHtml=await new Response(new Blob([packaged]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
    }
    if(!appKey)appKey=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode('chichizi.top/life/v3'),iterations:600000},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
